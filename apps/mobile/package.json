@@ -17,7 +17,7 @@
     "eas:dev": "eas build --profile development --platform all"
   },
   "dependencies": {
-    "@babel/runtime": "^8.0.5",
+    "@babel/runtime": "^7.26.0",
     "@expo-google-fonts/fraunces": "^0.4.1",
     "@expo-google-fonts/inter": "^0.4.2",
     "@expo-google-fonts/noto-sans-devanagari": "^0.4.1",
@@ -53,7 +53,8 @@
     "react-native-webview": "13.12.5"
   },
   "devDependencies": {
-    "@babel/core": "^8.0.5",
+    "@babel/core": "^7.29.7",
+    "@babel/template": "^7.29.7",
     "@farm/eslint-config": "workspace:*",
     "@farm/tsconfig": "workspace:*",
     "@types/node": "^22.9.0",
