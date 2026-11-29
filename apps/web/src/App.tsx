@@ -11,6 +11,7 @@ import { AppLayout } from './layout/AppLayout';
 import { ForbiddenPage, NotFoundPage } from './pages/ErrorPages';
 import { LoginPage } from './pages/LoginPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
+import { TermsOfServicePage } from './pages/TermsOfServicePage';
 import {
   PlatformClientDetailPage,
   PlatformClientsPage,
@@ -62,6 +63,7 @@ export function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/privacy" element={<PrivacyPolicyPage />} />
+        <Route path="/terms" element={<TermsOfServicePage />} />
         <Route element={<RequireAuth />}>
           <Route element={<RequirePlatform />}>
             <Route path="/platform" element={<PlatformLayout />}>

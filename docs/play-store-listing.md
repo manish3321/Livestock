@@ -30,7 +30,8 @@ Sign in with the account your farm admin created. Data stays on your farm worksp
 
 Support: evoqedlivestock@gmail.com  
 Web: https://evoqedlivestockfarm.vercel.app  
-Privacy: https://evoqedlivestockfarm.vercel.app/privacy
+Privacy: https://evoqedlivestockfarm.vercel.app/privacy  
+Terms: https://evoqedlivestockfarm.vercel.app/terms
 
 ## Category
 Business (or Productivity)
