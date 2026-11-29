@@ -162,13 +162,14 @@ function AppLayoutInner() {
 
   const breedingNavTotal =
     (watchNavQ.data?.totalAnimals ?? 0) + (boardNavQ.data?.summary.totalActions ?? 0);
-  const inboxNavTotal = useMemo(
-    () =>
-      (inboxQ.data?.items ?? []).filter(
-        (task) => task.status === 'PENDING' || task.status === 'SNOOZED',
-      ).length,
-    [inboxQ.data?.items],
-  );
+  const inboxNavTotal = useMemo(() => {
+    const page = inboxQ.data;
+    if (!page) return 0;
+    if (typeof page.total === 'number' && Number.isFinite(page.total)) return page.total;
+    return page.items.filter(
+      (task) => task.status === 'PENDING' || task.status === 'SNOOZED',
+    ).length;
+  }, [inboxQ.data]);
   const alerts = dashQ.data?.alerts;
   const healthNavTotal =
     (alerts?.healthOverdue.length ?? 0) + (alerts?.vaccineToday?.length ?? 0);

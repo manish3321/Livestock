@@ -75,7 +75,8 @@ function dismissedSameDueDayWhere(
  * Idempotent open-task upsert: one PENDING/SNOOZED row per farm + animal + type + due day
  * (exact dueAt for MEDICATION_DOSE). Updates title/priority/refs on an existing open row
  * instead of inserting a duplicate. Does not recreate a task the user already dismissed
- * for that due day, and does not overwrite a snoozed dueAt.
+ * for that due day, and never rewrites dueAt on an open row (reminder re-fires
+ * must not make inbox clocks jump).
  */
 export async function ensureTask(
   db: Pick<TaskDb, 'task'>,
@@ -101,13 +102,11 @@ export async function ensureTask(
   });
 
   if (existing) {
-    const keepDueAt = existing.status === 'SNOOZED';
     await db.task.update({
       where: { id: existing.id },
       data: {
         titleEn: data.titleEn,
         titleNp: data.titleNp,
-        ...(keepDueAt ? {} : { dueAt: data.dueAt, dueDayUtc: gte }),
         priority: data.priority ?? 'NORMAL',
         sourceRefType: data.sourceRefType ?? null,
         sourceRefId: data.sourceRefId ?? null,

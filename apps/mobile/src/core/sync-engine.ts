@@ -90,16 +90,24 @@ export async function hydrateFromNetwork(
       validUntil: a.validUntil,
     })),
   );
-  const mappedTasks = tasks.items.map((t) => ({
-    id: t.id,
-    animalId: t.animalId,
-    type: t.type,
-    titleEn: t.titleEn,
-    titleNp: t.titleNp,
-    dueAt: t.dueAt,
-    priority: t.priority,
-    status: t.status,
-  }));
+  const mappedTasks = tasks.items.map((t) => {
+    const fromHerd = t.animalId ? store.animals.get(t.animalId)?.shortNo : null;
+    return {
+      id: t.id,
+      animalId: t.animalId,
+      animalHerdNumber: t.animalHerdNumber ?? fromHerd ?? null,
+      animalName: t.animalName ?? (t.animalId ? store.animals.get(t.animalId)?.name ?? null : null),
+      type: t.type,
+      titleEn: t.titleEn,
+      titleNp: t.titleNp,
+      dueAt: t.dueAt,
+      priority: t.priority,
+      status: t.status,
+      assignedToId: t.assignedToId ?? null,
+      actionPath: t.actionPath,
+      batchId: t.batchId ?? null,
+    };
+  });
 
   if (animalsMode === 'skip') {
     store.withholds.clear();

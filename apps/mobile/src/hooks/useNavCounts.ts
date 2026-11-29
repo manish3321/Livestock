@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ModuleKey } from '@farm/contracts';
+import type { ModuleKey, PageResult, TaskDto } from '@farm/contracts';
 import { getModuleCache, MODULE_CACHE_PATHS } from '../offline/module-cache';
 import { useAccess } from './useAccess';
 import { useFarm } from '../state/FarmProvider';
@@ -31,6 +31,7 @@ type RemoteSlice = {
   inventory: number;
   revenue: number;
   pendingApprovals: number;
+  /** Stable open-task total from the API (`PageResult.total`), never page length. */
   inboxFromApi: number | null;
 };
 
@@ -42,6 +43,12 @@ const emptyRemote: RemoteSlice = {
   pendingApprovals: 0,
   inboxFromApi: null,
 };
+
+function openTaskTotal(page: PageResult<TaskDto> | null): number | null {
+  if (!page) return null;
+  if (typeof page.total === 'number' && Number.isFinite(page.total)) return page.total;
+  return page.items.filter((t) => t.status === 'PENDING' || t.status === 'SNOOZED').length;
+}
 
 /**
  * Same badge formulas as web AppLayout: open tasks, breeding watch+board,
@@ -113,24 +120,28 @@ export function useNavCounts(): NavCounts {
         if (cancelled) return;
 
         const alerts = dash?.alerts;
-        const inboxFromApi = tasksPage
-          ? tasksPage.items.filter((t) => t.status === 'PENDING' || t.status === 'SNOOZED')
-              .length
-          : null;
+        const nextInbox = openTaskTotal(tasksPage);
 
-        setRemote({
+        setRemote((prev) => ({
           breeding:
             (watch?.totalAnimals ?? 0) + (board?.summary?.totalActions ?? 0),
           health: alerts
             ? (alerts.healthOverdue?.length ?? 0) + (alerts.vaccineToday?.length ?? 0)
-            : emptyRemote.health,
+            : prev.health,
           inventory: alerts
             ? (alerts.inventoryCritical?.length ?? 0) + (alerts.inventoryExpiring?.length ?? 0)
-            : emptyRemote.inventory,
-          revenue: canRevenue ? (alerts?.unpaidRevenue?.length ?? 0) : 0,
-          pendingApprovals: canApprovals ? (pending?.count ?? 0) : 0,
-          inboxFromApi,
-        });
+            : prev.inventory,
+          revenue: canRevenue
+            ? alerts
+              ? (alerts.unpaidRevenue?.length ?? 0)
+              : prev.revenue
+            : 0,
+          pendingApprovals: canApprovals
+            ? (pending?.count ?? prev.pendingApprovals)
+            : 0,
+          // Keep last good total on a failed poll — never flip 80 ↔ store 99+.
+          inboxFromApi: nextInbox ?? prev.inboxFromApi,
+        }));
       } catch {
         /* keep last / store-backed counts */
       }
@@ -157,6 +168,7 @@ export function useNavCounts(): NavCounts {
   ]);
 
   return useMemo(() => {
+    // Prefer API total once known; store is only a cold-start fallback.
     const inbox = remote.inboxFromApi ?? (canInbox ? inboxFromStore : 0);
     const modules: Partial<Record<ModuleKey, number>> = {};
     if (canInbox && inbox > 0) modules.inbox = inbox;

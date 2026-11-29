@@ -279,8 +279,9 @@ export function createHttpFarmApi(options: {
       return request('PATCH', `/v1/tasks/${id}/complete`, body);
     },
     listOpenTasks() {
-      // Match web Inbox: open tasks only (PENDING|SNOOZED), urgency order from API.
-      return request<PageResult<TaskDto>>('GET', '/v1/tasks?page=1&pageSize=80');
+      // Open tasks only (PENDING|SNOOZED). pageSize high enough that inbox + badge
+      // use the same set; callers should still prefer `total` for the count.
+      return request<PageResult<TaskDto>>('GET', '/v1/tasks?page=1&pageSize=200');
     },
     get<T = unknown>(path: string) {
       return request<T>('GET', path);

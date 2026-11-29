@@ -55,12 +55,18 @@ export interface CachedMarker {
 export interface CachedTask {
   id: string;
   animalId: string | null;
+  /** Herd number for inbox meta — kept so offline/sync paint matches the API. */
+  animalHerdNumber?: string | null;
+  animalName?: string | null;
   type: TaskType | string;
   titleEn: string;
   titleNp: string;
   dueAt: string;
   priority: TaskPriority | string;
   status: string;
+  assignedToId?: string | null;
+  actionPath?: string;
+  batchId?: string | null;
 }
 
 export interface CachedPhoto {

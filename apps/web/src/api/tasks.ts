@@ -2,7 +2,7 @@ import type { PageResult, TaskDismiss, TaskDto, TaskSnooze } from '@farm/contrac
 import { api } from './client';
 
 export function listTasks(): Promise<PageResult<TaskDto>> {
-  return api('/v1/tasks?pageSize=80');
+  return api('/v1/tasks?page=1&pageSize=200');
 }
 
 /** Open reminders due in the next 30 days — enough to schedule locally offline. */

@@ -172,6 +172,32 @@ describe('ensureTask due-day dedupe', () => {
     expect(tasks[0].dueAt.toISOString()).toBe('2026-11-26T20:00:00.000Z');
     expect(tasks[0].titleEn).toBe('Check heat updated');
   });
+
+  it('keeps pending dueAt when ensureTask re-fires later the same day', async () => {
+    const animalId = randomUUID();
+    const morning = new Date('2026-11-26T02:00:00.000Z');
+    const evening = new Date('2026-11-26T18:00:00.000Z');
+    const id = await ensureTask(db, {
+      farmId: FARM,
+      animalId,
+      type: 'HEAT_WATCH',
+      titleEn: 'Check heat A',
+      titleNp: 'A',
+      dueAt: morning,
+    });
+    await ensureTask(db, {
+      farmId: FARM,
+      animalId,
+      type: 'HEAT_WATCH',
+      titleEn: 'Check heat B',
+      titleNp: 'B',
+      dueAt: evening,
+    });
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].id).toBe(id);
+    expect(tasks[0].dueAt.toISOString()).toBe(morning.toISOString());
+    expect(tasks[0].titleEn).toBe('Check heat B');
+  });
 });
 
 describe('one Task row: inbox complete and breeding complete', () => {

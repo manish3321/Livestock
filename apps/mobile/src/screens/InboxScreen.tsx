@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { PageResult, TaskDismissReason, TaskDto } from '@farm/contracts';
 import { formatDateTime, hasPermission } from '@farm/contracts';
@@ -20,6 +20,7 @@ import {
 } from '../components/ui';
 import { useLocale } from '../locale/LocaleProvider';
 import { useFarm } from '../state/FarmProvider';
+import type { FarmStore } from '../core/store';
 import { ApiError } from '../api/http-farm-api';
 import { destFromActionPath } from '../lib/action-path';
 import type { RootStackParamList } from '../navigation/types';
@@ -32,6 +33,9 @@ const DISMISS: TaskDismissReason[] = [
   'WRONG_ANIMAL',
   'OTHER',
 ];
+
+/** Background sync bumps revision often — quiet refresh, don't thrash the list. */
+const REFRESH_MS = 30_000;
 
 type Tab = 'active' | 'done';
 
@@ -48,10 +52,27 @@ function priorityStyle(priority: TaskDto['priority']) {
   }
 }
 
+/** Fill missing herd number from the local animal cache so meta doesn't flicker. */
+function enrichTask(task: TaskDto, store: FarmStore): TaskDto {
+  if (task.animalHerdNumber || !task.animalId) return task;
+  const animal = store.animals.get(task.animalId);
+  if (!animal?.shortNo && !animal?.name) return task;
+  return {
+    ...task,
+    animalHerdNumber: task.animalHerdNumber ?? animal.shortNo ?? null,
+    animalName: task.animalName ?? animal.name ?? null,
+  };
+}
+
+function enrichList(rows: TaskDto[], store: FarmStore): TaskDto[] {
+  return rows.map((row) => enrichTask(row, store));
+}
+
 export function InboxScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { api, store, persist, syncNow, revision, user } = useFarm();
   const { t, locale } = useLocale();
+  const focused = useIsFocused();
   const [pendingChanges, setPendingChanges] = useState(0);
   const approver = user?.role ? hasPermission(user.role, 'changes:approve') : false;
   useFocusEffect(
@@ -70,48 +91,104 @@ export function InboxScreen() {
   const [mineOnly, setMineOnly] = useState(false);
   const [dismissId, setDismissId] = useState<string | null>(null);
   const [muteOffer, setMuteOffer] = useState<TaskDto | null>(null);
-  void revision;
+  const inFlight = useRef(false);
+  const lastLoadAt = useRef(0);
 
-  const load = useCallback(async () => {
-    const cached = [...store.tasks.values()] as TaskDto[];
-    if (tab === 'active') {
-      const open = cached.filter((task) => task.status === 'PENDING' || task.status === 'SNOOZED');
-      if (open.length > 0) {
-        setTasks(open);
-        setLoading(false);
+  const cachedOpen = useCallback(() => {
+    const rows: TaskDto[] = [];
+    for (const task of store.tasks.values()) {
+      if (task.status !== 'PENDING' && task.status !== 'SNOOZED') continue;
+      rows.push(enrichTask(task as unknown as TaskDto, store));
+    }
+    return rows;
+  }, [store]);
+
+  const load = useCallback(
+    async (force: boolean) => {
+      if (inFlight.current) return;
+      if (!force && Date.now() - lastLoadAt.current < REFRESH_MS) return;
+      inFlight.current = true;
+      lastLoadAt.current = Date.now();
+
+      // Seed from cache only when the list is empty — never overwrite a good API
+      // paint with strip-down CachedTask rows (missing animalHerdNumber).
+      if (tab === 'active') {
+        const open = cachedOpen();
+        setTasks((prev) => (prev.length > 0 ? prev : open));
+        if (open.length === 0) setLoading(true);
       } else {
         setLoading(true);
       }
-    } else {
-      setLoading(true);
-    }
-    try {
-      if (tab === 'active') {
-        const page = await api.listOpenTasks();
-        setTasks(page.items.filter((task) => task.status === 'PENDING' || task.status === 'SNOOZED'));
-      } else {
-        const [done, dismissed] = await Promise.all([
-          api.get<PageResult<TaskDto>>('/v1/tasks?page=1&pageSize=80&status=DONE'),
-          api.get<PageResult<TaskDto>>('/v1/tasks?page=1&pageSize=80&status=DISMISSED'),
-        ]);
-        setTasks([...done.items, ...dismissed.items]);
+
+      try {
+        if (tab === 'active') {
+          const page = await api.listOpenTasks();
+          const open = enrichList(
+            page.items.filter((task) => task.status === 'PENDING' || task.status === 'SNOOZED'),
+            store,
+          );
+          setTasks(open);
+          // Mirror full DTO fields into the in-memory cache so a later quiet
+          // refresh does not flash rows missing animalHerdNumber. Avoid persist()
+          // here — it bumps revision and would re-enter this load.
+          for (const task of open) {
+            const prev = store.tasks.get(task.id);
+            store.tasks.set(task.id, {
+              ...(prev ?? {}),
+              id: task.id,
+              animalId: task.animalId,
+              animalHerdNumber: task.animalHerdNumber ?? prev?.animalHerdNumber ?? null,
+              animalName: task.animalName ?? prev?.animalName ?? null,
+              type: task.type,
+              titleEn: task.titleEn,
+              titleNp: task.titleNp,
+              dueAt: task.dueAt,
+              priority: task.priority,
+              status: task.status,
+              assignedToId: task.assignedToId,
+              actionPath: task.actionPath,
+              batchId: task.batchId,
+            });
+          }
+        } else {
+          const [done, dismissed] = await Promise.all([
+            api.get<PageResult<TaskDto>>('/v1/tasks?page=1&pageSize=80&status=DONE'),
+            api.get<PageResult<TaskDto>>('/v1/tasks?page=1&pageSize=80&status=DISMISSED'),
+          ]);
+          setTasks(enrichList([...done.items, ...dismissed.items], store));
+        }
+        setError(null);
+      } catch {
+        if (tab === 'active') {
+          setTasks((prev) => (prev.length > 0 ? prev : cachedOpen()));
+        } else {
+          setTasks(
+            enrichList(
+              [...store.tasks.values()].filter(
+                (task) => task.status === 'DONE' || task.status === 'DISMISSED',
+              ) as unknown as TaskDto[],
+              store,
+            ),
+          );
+        }
+        setError(t('native.offline'));
+      } finally {
+        inFlight.current = false;
+        setLoading(false);
       }
-      setError(null);
-    } catch {
-      if (tab === 'active') {
-        setTasks(cached.filter((task) => task.status === 'PENDING' || task.status === 'SNOOZED'));
-      } else {
-        setTasks(cached.filter((task) => task.status === 'DONE' || task.status === 'DISMISSED'));
-      }
-      setError(t('native.offline'));
-    } finally {
-      setLoading(false);
-    }
-  }, [api, store.tasks, t, tab]);
+    },
+    [api, cachedOpen, store, t, tab],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      void load(true);
+    }, [load]),
+  );
 
   useEffect(() => {
-    void load();
-  }, [load, revision]);
+    if (focused) void load(false);
+  }, [focused, load, revision]);
 
   const items = useMemo(() => {
     if (!mineOnly || !user?.id) return tasks;
@@ -141,21 +218,21 @@ export function InboxScreen() {
     dropLocalTask(task.id);
     try {
       await api.completeTask(task.id, { byScan: false });
-      await load();
+      await load(true);
     } catch (err) {
       enqueueTaskComplete(store, task.id, { byScan: false });
       persist();
       if (err instanceof ApiError && err.status === 0) setError(t('native.offline'));
       else setError(err instanceof Error ? err.message : t('login.serverUnreachable'));
       void syncNow();
-      await load();
+      await load(true);
     }
   };
 
   const snooze = async (task: TaskDto, preset: '1h' | '1d' | '1w') => {
     try {
       await api.patch(`/v1/tasks/${task.id}/snooze`, { preset });
-      await load();
+      await load(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('errors.generic'));
     }
@@ -167,10 +244,10 @@ export function InboxScreen() {
     try {
       const row = await api.patch<TaskDto>(`/v1/tasks/${task.id}/dismiss`, { reason });
       if (row.offerMute) setMuteOffer(row);
-      await load();
+      await load(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('errors.generic'));
-      await load();
+      await load(true);
     }
   };
 
