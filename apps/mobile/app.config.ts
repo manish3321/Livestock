@@ -44,11 +44,23 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     [
+      'expo-build-properties',
+      {
+        android: {
+          // Google Play requires target API 36+ for new releases (Nov 2026).
+          compileSdkVersion: 36,
+          targetSdkVersion: 36,
+          buildToolsVersion: '36.0.0',
+        },
+      },
+    ],
+    [
       'expo-camera',
       {
         cameraPermission: 'The camera reads ear-tag QR codes in the shed.',
       },
     ],
+
     [
       'expo-image-picker',
       {
