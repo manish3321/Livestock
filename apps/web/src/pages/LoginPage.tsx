@@ -149,6 +149,9 @@ export function LoginPage() {
               </>
             )}
           </p>
+          <p className="login-hint" style={{ marginTop: 16 }}>
+            <a href="/privacy">Privacy policy</a>
+          </p>
         </form>
       </div>
     </div>
