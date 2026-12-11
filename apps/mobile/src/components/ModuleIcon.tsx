@@ -83,8 +83,8 @@ export function ModuleIcon({
     case 'inbox':
       return (
         <Svg {...props}>
-          <Path {...stroke} stroke={strokeColor} d="M4 6h16v12H4z" />
-          <Path {...stroke} stroke={strokeColor} d="m4 6 8 6 8-6" />
+          <Path {...stroke} stroke={strokeColor} d="M6 5h12v14H6z" />
+          <Path {...stroke} stroke={strokeColor} d="M9 9h6M9 12h6M9 15h4" />
         </Svg>
       );
     case 'scan':

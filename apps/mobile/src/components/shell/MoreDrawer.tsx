@@ -113,23 +113,35 @@ export function MoreDrawer({
                     </>
                   ) : null}
                   {group.labelKey === 'nav.group.home' && allowed.has('inbox') ? (
-                    <Pressable
-                      onPress={() => onNavigate({ type: 'route', route: 'Approvals' })}
-                      style={styles.navItem}
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        pendingApprovals > 0
-                          ? `${t('nav.approvals')}, ${pendingApprovals}`
-                          : t('nav.approvals')
-                      }
-                    >
-                      <View style={styles.navLabelRow}>
+                    <>
+                      <Pressable
+                        onPress={() => onNavigate({ type: 'route', route: 'Inbox' })}
+                        style={styles.navItem}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('nav.allTasks')}
+                      >
                         <Txt weight="medium" style={styles.navText}>
-                          {t('nav.approvals')}
+                          {t('nav.allTasks')}
                         </Txt>
-                        <NavSup count={pendingApprovals} />
-                      </View>
-                    </Pressable>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => onNavigate({ type: 'route', route: 'Approvals' })}
+                        style={styles.navItem}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          pendingApprovals > 0
+                            ? `${t('nav.approvals')}, ${pendingApprovals}`
+                            : t('nav.approvals')
+                        }
+                      >
+                        <View style={styles.navLabelRow}>
+                          <Txt weight="medium" style={styles.navText}>
+                            {t('nav.approvals')}
+                          </Txt>
+                          <NavSup count={pendingApprovals} />
+                        </View>
+                      </Pressable>
+                    </>
                   ) : null}
                   {group.labelKey === 'nav.group.money' && showProfit ? (
                     <Pressable

@@ -54,7 +54,7 @@ export function BottomTabBar({
     {
       key: 'inbox',
       module: 'inbox',
-      label: t('nav.inbox'),
+      label: t('nav.todayTasks'),
     },
     {
       key: 'more',

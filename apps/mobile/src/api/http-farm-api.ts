@@ -138,15 +138,23 @@ export function createHttpFarmApi(options: {
     const auth = token ?? options.getAccessToken();
     if (auth) headers.Authorization = `Bearer ${auth}`;
 
+    // Without a deadline, Vercel cold starts leave Shed on "Loading..." forever.
+    const timeoutMs = path.startsWith('/v1/rounds') || path.startsWith('/v1/sync') ? 35_000 : 20_000;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
     let res: Response;
     try {
       res = await fetch(`${base()}${path}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
+        signal: controller.signal,
       });
     } catch {
       throw new ApiError('NETWORK', 0);
+    } finally {
+      clearTimeout(timer);
     }
 
     if (!res.status || res.status < 200) {

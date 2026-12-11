@@ -40,3 +40,12 @@ yarn-error.log*
 
 # Firebase config (uploaded to EAS as a file env var)
 google-services.json
+.vercel
+.env*
+
+# Local tooling / large binaries (not for the repo)
+tools/
+docs/**/*.pdf
+*.aab
+*.apk
+*.ipa

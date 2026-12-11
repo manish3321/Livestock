@@ -11,6 +11,7 @@ import { TankDeliveryScreen } from '../screens/TankDeliveryScreen';
 import { ConflictsScreen } from '../screens/ConflictsScreen';
 import { ApprovalsScreen } from '../screens/ApprovalsScreen';
 import { InboxScreen } from '../screens/InboxScreen';
+import { TodayTasksScreen } from '../screens/TodayTasksScreen';
 import { ExpensesScreen } from '../screens/ExpensesScreen';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { AnimalsScreen } from '../screens/AnimalsScreen';
@@ -81,6 +82,7 @@ export function RootNavigator() {
             Dashboard: '',
             Shed: 'shed',
             Scan: 'scan',
+            TodayTasks: 'today',
             Inbox: 'inbox',
           },
         },
@@ -94,6 +96,7 @@ export function RootNavigator() {
             <Stack.Screen name="Round" component={RoundScreen} />
             <Stack.Screen name="TankDelivery" component={TankDeliveryScreen} />
             <Stack.Screen name="Conflicts" component={ConflictsScreen} />
+            <Stack.Screen name="TodayTasks" component={TodayTasksScreen} />
             <Stack.Screen name="Inbox" component={InboxScreen} />
             <Stack.Screen name="Approvals" component={ApprovalsScreen} />
             <Stack.Screen name="Expenses" component={ExpensesScreen} />

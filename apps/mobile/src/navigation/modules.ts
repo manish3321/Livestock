@@ -64,7 +64,7 @@ export const MODULE_ROUTE: Record<ModuleKey, keyof RootStackParamList> = {
   reports: 'Reports',
   admin: 'Admin',
   shed: 'Shed',
-  inbox: 'Inbox',
+  inbox: 'TodayTasks',
 };
 
 export const ROLE_LABEL: Record<Role, { en: string; ne: string }> = {

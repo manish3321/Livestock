@@ -99,6 +99,7 @@ export function ShedScreen() {
   const { t } = useLocale();
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
   const [serverActive, setServerActive] = useState<{
     id: string;
     mode: string;
@@ -193,6 +194,8 @@ export function ShedScreen() {
       await startMode(mode);
       return;
     }
+    if (startingRef.current) return;
+    startingRef.current = true;
     setStarting(true);
     try {
       const round = await api.activeRound();
@@ -217,11 +220,14 @@ export function ShedScreen() {
     } catch (err) {
       setError(err instanceof Error ? err.message : t('login.serverUnreachable'));
     } finally {
+      startingRef.current = false;
       setStarting(false);
     }
   };
 
   const startMode = async (next: RecordingMode, animalId?: string) => {
+    if (startingRef.current) return;
+    startingRef.current = true;
     const roundParams = animalId ? { animalId } : undefined;
     const sameLocal =
       localActive &&
@@ -253,18 +259,21 @@ export function ShedScreen() {
           /* optional */
         }
       } catch {
+        // Network / timeout — still open the pad offline so Loading never sticks.
         startLocalRound(store, {
           id: `local-${Date.now()}`,
           mode: next,
           session: milkSession,
           offlineOnly: true,
         });
+        setError(t('shed.offlineList'));
       }
       persist();
       navigation.navigate('Round', roundParams);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('login.serverUnreachable'));
     } finally {
+      startingRef.current = false;
       setStarting(false);
     }
   };

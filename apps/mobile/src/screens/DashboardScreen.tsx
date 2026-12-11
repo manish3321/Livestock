@@ -5,7 +5,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { formatDate, formatDateTime, formatNPR, SPECIES_LABEL, type Species } from '@farm/contracts';
 import { AppShell } from '../components/AppShell';
 import { ModuleIcon } from '../components/ModuleIcon';
-import { TodayTasks } from '../components/TodayTasks';
 import {
   Card,
   EarTagBadge,
@@ -161,7 +160,23 @@ export function DashboardScreen() {
             </Pressable>
           ) : null}
 
-          <TodayTasks />
+          <Pressable
+            style={styles.todayJump}
+            onPress={() => navigation.navigate('TodayTasks')}
+            accessibilityRole="button"
+          >
+            <View style={{ flex: 1 }}>
+              <Txt weight="bold" style={styles.todayJumpTitle}>
+                {t('today.title')}
+              </Txt>
+              <Txt muted style={styles.todayJumpSub}>
+                {t('today.subtitle')}
+              </Txt>
+            </View>
+            <Txt weight="bold" style={styles.todayJumpCta}>
+              {t('nav.todayTasks')} →
+            </Txt>
+          </Pressable>
 
           <View style={styles.sectionHeadRow}>
             <Txt weight="display" style={styles.sectionTitle}>
@@ -637,6 +652,20 @@ const styles = StyleSheet.create({
     borderBottomColor: color.emberStrong,
   },
   fixNowText: { color: '#FFFDF9', fontSize: 12 },
+  todayJump: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: color.surface,
+    borderWidth: 1.5,
+    borderColor: color.border,
+    borderRadius: 8,
+    padding: 14,
+    marginBottom: 14,
+  },
+  todayJumpTitle: { fontSize: 16, color: color.brandStrong },
+  todayJumpSub: { fontSize: 12, marginTop: 2 },
+  todayJumpCta: { fontSize: 13, color: color.brand },
   sectionHeadRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

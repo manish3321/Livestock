@@ -1,4 +1,4 @@
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { apiBaseUrl } from '../api/config';
 import type { FarmStore } from '../core/store';
 

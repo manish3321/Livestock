@@ -1,0 +1,12 @@
+# Keep Vercel upload under the size limit (CLI uploads worktree, not just git).
+tools/
+.git/
+.vercel/
+docs/play-store-assets/
+docs/**/*.pdf
+apps/mobile/
+**/*.aab
+**/*.apk
+**/*.ipa
+ffmpeg/
+**/ffmpeg/

@@ -47,3 +47,31 @@ Business (or Productivity)
 - Government app: **No**
 - Health (human): **No**
 - Login required: **Yes** — provide a Play review test account
+
+## Graphics checklist (what to fill)
+
+### Required
+| Field | File / action |
+| --- | --- |
+| App icon 512×512 | `docs/play-store-assets/app-icon-512.png` |
+| Feature graphic 1024×500 | `docs/play-store-assets/feature-graphic-1024x500.png` |
+| Phone screenshots (min 2) | Capture from emulator/phone: Inbox, Home, Animal, Scan |
+
+### Skip for now (optional / not this app)
+- YouTube video — leave blank
+- Foldable screenshots — leave blank
+- Desktop / Android XR / spatial video — leave blank
+
+### Tablet screenshots
+If Play marks 7″ / 10″ as required, either:
+1. **Store presence → Form factors** — keep **Phone** only (preferred for this shed app), or  
+2. Upload the same phone screenshots again into the tablet slots (scaled to 1080×1920).
+
+## Capture phone screenshots
+On a running Pixel emulator with the app open:
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+$dir = "C:\Users\razee\Desktop\New folder\Livestock\docs\play-store-assets"
+& $adb exec-out screencap -p > "$dir\phone-1.png"
+```
+Repeat for each screen (rename phone-2.png, etc.). Prefer portrait 1080×1920+.

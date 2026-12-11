@@ -11,7 +11,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'Evoqed Farm Management',
   slug: 'farm-shed',
   owner: 'evoqed',
-  version: '0.2.0',
+  version: '0.2.5',
   orientation: 'portrait',
   icon: './assets/icon.png',
   splash: {
@@ -33,6 +33,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: 'np.evoqed.farm.shed',
+    // versionCode is managed remotely by EAS (eas.json appVersionSource + production autoIncrement).
     ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
@@ -51,6 +52,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           compileSdkVersion: 36,
           targetSdkVersion: 36,
           buildToolsVersion: '36.0.0',
+          // R8 minify/obfuscation — Play flags DEX optimization below 25%.
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+          extraProguardRules: [
+            '-keep class com.facebook.react.** { *; }',
+            '-keep class com.facebook.hermes.** { *; }',
+            '-keep class com.facebook.jni.** { *; }',
+            '-keep class expo.modules.** { *; }',
+            '-dontwarn com.facebook.react.**',
+            '-dontwarn com.facebook.hermes.**',
+          ].join('\n'),
         },
       },
     ],
